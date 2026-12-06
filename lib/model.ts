@@ -9,6 +9,12 @@
 //
 //   multiple   = median(mcap_usd / tvl_usd) over the category's live tokens (its family or the
 //                whole market when the category is thin)
+//                A category prices its own only with five or more live tokens behind it: below
+//                five a median is one observation wide, or, at four, the average of the middle
+//                two, and in this snapshot those thin medians sit in empty gaps (the four
+//                cross-chain-bridge tokens trade at 0.20x, 0.24x, 2.20x and 3.62x, so the
+//                four-token "median" of 1.22x is a multiple no live bridge actually trades
+//                at). The family set, which pools alike categories, is the honest price there.
 //   growth     = clamp(change_7d, -50, 100) per cent, unreported read as 0
 //   growthMult = 1 + (growth / 100) x GROWTH_WEIGHT
 //   maturity   = 0.70 + min(age_days, 1460) / 1460 x 0.30   (age unknown: a neutral 0.85)
@@ -63,12 +69,12 @@ export const MODEL: ModelConstants = {
   maturity_span: 0.3,
   maturity_days: 1460,
   unknown_age_multiplier: 0.85,
-  min_category_comps: 3,
+  min_category_comps: 5,
   min_family_comps: 4,
 };
 
 /** The model's version label: the dashboard names it and the board's rows carry it. */
-export const MODEL_VERSION = 'compass-2';
+export const MODEL_VERSION = 'compass-3';
 
 /** How many live-token protocols the dashboard's evidence view carries, by market cap. */
 export const LIVE_ROWS = 32;
@@ -446,6 +452,11 @@ function reasonsFor(
 /** What should make a reader careful about a row, in the snapshot's own figures. */
 function risksFor(p: SnapshotProtocol, v: ReturnType<typeof impliedValue>): string[] {
   const risks: string[] = [];
+  if (p.change_7d !== null && p.change_7d >= 50) {
+    risks.push(
+      `TVL is up ${p.change_7d.toFixed(1)}% in seven days: growth that fast is often rented capital that leaves as quickly as it came, so the model caps the growth it credits at ${MODEL.growth_cap}% rather than extrapolate the spike.`,
+    );
+  }
   if (p.change_7d !== null && p.change_7d <= -10) {
     risks.push(`TVL fell ${Math.abs(p.change_7d).toFixed(1)}% in seven days: the implied value assumes the record holds, and this week it did not.`);
   }
