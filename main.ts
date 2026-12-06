@@ -1,7 +1,9 @@
 // Compass Radar's entry point (token-radar-01, Node 22, standard library only).
 //
 // It reads the sealed snapshot from /input/snapshot.json (or --input <file|dir>), values every
-// pre-token protocol with the comp-based model in lib/model.ts, writes the ranked board to
+// pre-token protocol with the comp-based model in lib/model.ts (compass-3: a category needs
+// five live comps to price its own protocols, and a seven-day TVL spike of 50% or more draws a
+// risk flag on its row instead of passing as unqualified momentum), writes the ranked board to
 // /output/board.json, writes the dashboard's data to /output/data.js, copies this repository's
 // dashboard/ and screenshots/ into /output, and finishes with /output/dossier.json, built by the
 // vendored make.fun library from the very files it just wrote, so the dossier the scorer rebuilds
@@ -44,6 +46,9 @@ if (!existsSync(inputFile)) {
 const out = arg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 
 const snapshot = parseSnapshot(readFileSync(inputFile, 'utf8'));
+// The board is built under the model's stated constants and refused here, before anything is
+// written, if it breaks the gate's shape: coverage of the whole watchlist, ranks 1..n in
+// implied-value order, a farm plan of 3..12 steps of 20..600 characters on every row.
 const { board, radar } = buildRadar(snapshot);
 const issue = boardIssue(board, snapshot);
 if (issue !== null) {
